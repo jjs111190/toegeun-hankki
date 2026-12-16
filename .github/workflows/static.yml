@@ -1,0 +1,33 @@
+name: Publish recipe site
+on:
+  push:
+    branches: [main]
+    paths: [site.zip, .github/workflows/static.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - run: |
+          unzip -q site.zip -d _site
+          test -f _site/docs/index.html
+          test -f _site/docs/recipes.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site/docs
+          retention-days: 1
+      - uses: actions/deploy-pages@v5
+        id: deployment
